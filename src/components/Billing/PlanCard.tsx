@@ -57,6 +57,7 @@ export default function PlanCard({
   reserveDescriptionSpace = false,
   onCheckout,
   onSwitch,
+  onStartFree,
 }: {
   plan: IBillingPlan;
   cycle: BillingCycle;
@@ -74,6 +75,15 @@ export default function PlanCard({
   reserveDescriptionSpace?: boolean;
   onCheckout: () => void;
   onSwitch: () => void;
+  /**
+   * What "Start Free" does. The Free plan is never sold through checkout and
+   * the backend refuses `switch-to-free` while the reverse trial is still
+   * running, so there is no API call to make here: the company drops to Free
+   * on its own when the trial ends. Surfaces that can act on the choice (the
+   * onboarding picker: continue to the dashboard) pass a handler; without one
+   * the card shows a caption instead of a button that does nothing.
+   */
+  onStartFree?: () => void;
 }) {
   // Server-derived: null means this plan is not sold on this cycle.
   const pricing = plan.cycle_pricing?.[cycle] ?? null;
@@ -248,13 +258,20 @@ export default function PlanCard({
             Current plan
           </button>
         ) : isFreePlan(plan) ? (
-          <button className="w-full rounded-md border border-[#1ba855] text-[#1ba855] font-semibold cursor-pointer py-2.5 text-center text-sm">
-            Start Free
-          </button>
-        ) : // <p className="rounded-md border border-borderColor py-2.5 text-center text-sm text-subTextColor dark:border-darkBorder dark:text-darkTextSecondary">
-        //   Applied automatically — no checkout needed
-        // </p>
-        isDelinquent ? (
+          onStartFree ? (
+            <button
+              type="button"
+              className="w-full rounded-md border border-[#1ba855] text-[#1ba855] font-semibold cursor-pointer py-2.5 text-center text-sm"
+              onClick={onStartFree}
+            >
+              Start Free
+            </button>
+          ) : (
+            <p className="rounded-md border border-borderColor py-2.5 text-center text-sm text-subTextColor dark:border-darkBorder dark:text-darkTextSecondary">
+              Applied automatically — no checkout needed
+            </p>
+          )
+        ) : isDelinquent ? (
           <p className="rounded-md border border-borderColor py-2.5 text-center text-sm text-subTextColor dark:border-darkBorder dark:text-darkTextSecondary">
             Settle your open invoice to change plans
           </p>

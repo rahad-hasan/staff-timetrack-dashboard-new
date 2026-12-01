@@ -420,6 +420,10 @@ export default function OnboardingPlanSelection({
               // Unreachable: the page redirects paid companies to the
               // dashboard, so no card ever resolves to "Switch to this plan".
               onSwitch={() => {}}
+              // The reverse trial is already running and the company falls
+              // back to Free when it ends — "Start Free" is the same exit as
+              // "Pick a plan later": keep the trial, go to the dashboard.
+              onStartFree={() => router.push("/dashboard")}
             />
           ))}
         </div>
