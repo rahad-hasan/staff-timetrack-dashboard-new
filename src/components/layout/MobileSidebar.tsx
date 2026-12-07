@@ -26,22 +26,30 @@ const MobileSidebar = () => {
         sidebarSectionsFor(logInUserData?.role);
 
     return (
-        <SheetContent className=" dark:bg-darkPrimaryBg">
+        // No description element: aria-describedby={undefined} tells Radix so
+        // (otherwise it warns). The dialog is named by the sr-only title text.
+        <SheetContent
+            className=" dark:bg-darkPrimaryBg"
+            closeLabel="Close navigation menu"
+            aria-describedby={undefined}
+        >
             <SheetHeader>
                 <SheetTitle>
+                    <span className="sr-only">Navigation menu</span>
                     <div
                         className={`flex items-center gap-2`}
+                        aria-hidden="true"
                     >
                         <Image
                             src={logoWithSlogan}
-                            alt="Brand logo"
+                            alt=""
                             width={120}
                             height={60}
                             className="hidden dark:block"
                         />
                         <Image
                             src={logoForDark}
-                            alt="Brand logo"
+                            alt=""
                             width={120}
                             height={60}
                             className="dark:hidden"

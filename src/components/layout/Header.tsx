@@ -137,8 +137,18 @@ const Header = ({ workTime, renderedAt }: HeaderProps) => {
 
         <ProfileDropDown></ProfileDropDown>
         <Sheet>
+          {/* A real <button> so screen readers announce it and the keyboard
+              can reach it (Tab, then Enter/Space). Radix adds aria-expanded,
+              aria-controls and aria-haspopup="dialog"; Escape closes the
+              sheet and returns focus here. */}
           <SheetTrigger asChild>
-            <Menu className=" cursor-pointer " size={20} />
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              className="cursor-pointer rounded-md p-1 -m-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Menu size={20} aria-hidden="true" />
+            </button>
           </SheetTrigger>
           <MobileSidebar></MobileSidebar>
         </Sheet>
