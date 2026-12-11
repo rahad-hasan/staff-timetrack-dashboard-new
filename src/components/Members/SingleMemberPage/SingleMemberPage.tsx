@@ -15,6 +15,7 @@ import {
     BriefcaseBusiness,
     CalendarDays,
     Check,
+    ChevronRight,
     ChevronsUpDown,
     Clock3,
     FolderKanban,
@@ -70,6 +71,13 @@ import { popularTimeZoneList } from "@/utils/TimeZoneList";
 import { LazyCalendarForDOB, warmCalendarForDOB } from "@/components/ui/lazy-calendar";
 import { useLogInUserStore } from "@/store/logInUserStore";
 import { EmploymentStatus } from "@/types/type";
+import MemberWorkDialog from "./MemberWorkDialog";
+
+// A count that opens the list behind it (MemberWorkDialog).
+const workTileClass =
+    "group w-full cursor-pointer text-left outline-none transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary dark:hover:border-primary/40 dark:hover:bg-primary/15";
+const workTileArrowClass =
+    "size-4 shrink-0 text-subTextColor transition-transform group-hover:translate-x-0.5 group-hover:text-primary dark:text-darkTextSecondary";
 
 const SingleMemberPage = ({
     data,
@@ -145,6 +153,7 @@ const SingleMemberPage = ({
 
     const totalProjects = data?.total_projects ?? data?.projects?.length ?? 0;
     const pendingTasks = data?.pending_tasks ?? 0;
+    const memberName = data?.name || "this employee";
     const assignedSchedule = useMemo(
         () =>
             data?.scheduleAssigns?.find((item: any) => item?.schedule)?.schedule ?? null,
@@ -368,25 +377,35 @@ const SingleMemberPage = ({
                                     </p>
                                 </div>
 
-                                <div className="rounded-[12px] border border-white/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-black/10">
-                                    <div className="flex items-center gap-2 text-slate-500 dark:text-white/65">
-                                        <FolderKanban className="size-4 text-primary dark:text-primary" />
-                                        <span className="text-xs uppercase tracking-[0.16em]">
-                                            Total Projects
+                                <MemberWorkDialog list="projects" memberId={data?.id} memberName={memberName} count={totalProjects}>
+                                    <button type="button" className={cn(workTileClass, "rounded-[12px] border border-white/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-black/10")}>
+                                        <span className="flex items-center gap-2 text-slate-500 dark:text-white/65">
+                                            <FolderKanban className="size-4 text-primary dark:text-primary" />
+                                            <span className="text-xs uppercase tracking-[0.16em]">
+                                                Total Projects
+                                            </span>
                                         </span>
-                                    </div>
-                                    <p className="mt-3 text-lg font-semibold text-slate-900 dark:text-white">{totalProjects}</p>
-                                </div>
+                                        <span className="mt-3 flex items-center justify-between text-lg font-semibold text-slate-900 dark:text-white">
+                                            {totalProjects}
+                                            <ChevronRight className={workTileArrowClass} />
+                                        </span>
+                                    </button>
+                                </MemberWorkDialog>
 
-                                <div className="rounded-[12px] border border-white/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-black/10">
-                                    <div className="flex items-center gap-2 text-slate-500 dark:text-white/65">
-                                        <Clock3 className="size-4 text-primary dark:text-primary" />
-                                        <span className="text-xs uppercase tracking-[0.16em]">
-                                            Pending Tasks
+                                <MemberWorkDialog list="pending-tasks" memberId={data?.id} memberName={memberName} count={pendingTasks}>
+                                    <button type="button" className={cn(workTileClass, "rounded-[12px] border border-white/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-black/10")}>
+                                        <span className="flex items-center gap-2 text-slate-500 dark:text-white/65">
+                                            <Clock3 className="size-4 text-primary dark:text-primary" />
+                                            <span className="text-xs uppercase tracking-[0.16em]">
+                                                Pending Tasks
+                                            </span>
                                         </span>
-                                    </div>
-                                    <p className="mt-3 text-lg font-semibold text-slate-900 dark:text-white">{pendingTasks}</p>
-                                </div>
+                                        <span className="mt-3 flex items-center justify-between text-lg font-semibold text-slate-900 dark:text-white">
+                                            {pendingTasks}
+                                            <ChevronRight className={workTileArrowClass} />
+                                        </span>
+                                    </button>
+                                </MemberWorkDialog>
 
                                 <div className="rounded-[12px] border border-white/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-black/10">
                                     <div className="flex items-center gap-2 text-slate-500 dark:text-white/65">
@@ -901,24 +920,30 @@ const SingleMemberPage = ({
                                     {formatDateLabel(data?.updated_at)}
                                 </span>
                             </div>
-                            <div className="flex items-center justify-between rounded-[12px] bg-bgSecondary px-4 py-3 dark:bg-darkPrimaryBg">
-                                <span className="flex items-center gap-2 text-subTextColor dark:text-darkTextSecondary">
-                                    <BriefcaseBusiness className="size-4" />
-                                    Total Projects
-                                </span>
-                                <span className="font-medium text-headingTextColor dark:text-darkTextPrimary">
-                                    {totalProjects}
-                                </span>
-                            </div>
-                            <div className="flex items-center justify-between rounded-[12px] bg-bgSecondary px-4 py-3 dark:bg-darkPrimaryBg">
-                                <span className="flex items-center gap-2 text-subTextColor dark:text-darkTextSecondary">
-                                    <Check className="size-4" />
-                                    Pending Tasks
-                                </span>
-                                <span className="font-medium text-headingTextColor dark:text-darkTextPrimary">
-                                    {pendingTasks}
-                                </span>
-                            </div>
+                            <MemberWorkDialog list="projects" memberId={data?.id} memberName={memberName} count={totalProjects}>
+                                <button type="button" className={cn(workTileClass, "flex items-center justify-between rounded-[12px] bg-bgSecondary px-4 py-3 dark:bg-darkPrimaryBg")}>
+                                    <span className="flex items-center gap-2 text-subTextColor dark:text-darkTextSecondary">
+                                        <BriefcaseBusiness className="size-4" />
+                                        Total Projects
+                                    </span>
+                                    <span className="flex items-center gap-1.5 font-medium text-headingTextColor dark:text-darkTextPrimary">
+                                        {totalProjects}
+                                        <ChevronRight className={workTileArrowClass} />
+                                    </span>
+                                </button>
+                            </MemberWorkDialog>
+                            <MemberWorkDialog list="pending-tasks" memberId={data?.id} memberName={memberName} count={pendingTasks}>
+                                <button type="button" className={cn(workTileClass, "flex items-center justify-between rounded-[12px] bg-bgSecondary px-4 py-3 dark:bg-darkPrimaryBg")}>
+                                    <span className="flex items-center gap-2 text-subTextColor dark:text-darkTextSecondary">
+                                        <Check className="size-4" />
+                                        Pending Tasks
+                                    </span>
+                                    <span className="flex items-center gap-1.5 font-medium text-headingTextColor dark:text-darkTextPrimary">
+                                        {pendingTasks}
+                                        <ChevronRight className={workTileArrowClass} />
+                                    </span>
+                                </button>
+                            </MemberWorkDialog>
                             <div className="flex items-center justify-between rounded-[12px] bg-bgSecondary px-4 py-3 dark:bg-darkPrimaryBg">
                                 <span className="flex items-center gap-2 text-subTextColor dark:text-darkTextSecondary">
                                     <Shield className="size-4" />
