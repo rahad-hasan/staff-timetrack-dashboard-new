@@ -5,6 +5,7 @@ import {
   SIGNUP_SOURCE_DETAIL_MAX_LENGTH,
   SIGNUP_SOURCE_VALUES,
 } from "@/lib/signupSources";
+import { IDLE_TIME_POLICY_VALUES } from "@/lib/idleTimePolicy";
 
 /*
  * Every schema that validates a phone number lives here, apart from the rest
@@ -218,6 +219,10 @@ export const leaveSettingsSchema = z.object({
     .number()
     .min(1, "Idle limit must be at least 1 minute")
     .max(60, "Limit cannot exceed 1 hours"),
+
+  idle_time_policy: z.enum(IDLE_TIME_POLICY_VALUES, {
+    message: "Please choose what happens to idle time",
+  }),
 
   week_start: z.string().min(1, "Please select a starting day of the week"),
 

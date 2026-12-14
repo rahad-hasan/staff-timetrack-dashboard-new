@@ -72,6 +72,24 @@ import { LazyCalendarForDOB, warmCalendarForDOB } from "@/components/ui/lazy-cal
 import { useLogInUserStore } from "@/store/logInUserStore";
 import { EmploymentStatus } from "@/types/type";
 import MemberWorkDialog from "./MemberWorkDialog";
+import {
+    IDLE_TIME_POLICY_OPTIONS,
+    IdleTimePolicy,
+    idleTimePolicyDescription,
+    idleTimePolicyLabel,
+} from "@/lib/idleTimePolicy";
+
+// The member's own idle settings. "inherit" / "" = follow the organization
+// (sent as null, which clears the override on the API).
+type MemberIdlePolicy = IdleTimePolicy | "inherit";
+
+/** "" → null (follow the organization), 1–60 whole → n, anything else → undefined (invalid). */
+const parseIdleMinutes = (raw: string): number | null | undefined => {
+    const trimmed = raw.trim();
+    if (trimmed === "") return null;
+    const n = Number(trimmed);
+    return Number.isInteger(n) && n >= 1 && n <= 60 ? n : undefined;
+};
 
 // A count that opens the list behind it (MemberWorkDialog).
 const workTileClass =
@@ -93,6 +111,19 @@ const SingleMemberPage = ({
         is_active: data?.is_active,
         url_tracking: data?.url_tracking,
     });
+
+    const orgIdleMinutes: number = data?.company?.idle_minutes_limit ?? 10;
+    const orgIdlePolicy: IdleTimePolicy = data?.company?.idle_time_policy ?? "prompt";
+    const [idle, setIdle] = useState<{ minutes: string; policy: MemberIdlePolicy }>({
+        minutes:
+            typeof data?.idle_minutes_limit === "number"
+                ? String(data.idle_minutes_limit)
+                : "",
+        policy: (data?.idle_time_policy as IdleTimePolicy | null) ?? "inherit",
+    });
+    const idleMinutesInvalid = parseIdleMinutes(idle.minutes) === undefined;
+    const effectiveIdlePolicy: IdleTimePolicy =
+        idle.policy === "inherit" ? orgIdlePolicy : idle.policy;
 
     const genderOptions = ["male", "female", "other"] as const;
     const employmentStatusOptions: Array<{
@@ -242,6 +273,30 @@ const SingleMemberPage = ({
 
             if (switches.url_tracking !== data?.url_tracking) {
                 payload.url_tracking = Boolean(switches.url_tracking);
+            }
+
+            // Idle overrides: null clears one, so the member follows the
+            // organization again.
+            const idleMinutes = parseIdleMinutes(idle.minutes);
+            if (idleMinutes === undefined) {
+                toast.error(
+                    "Idle minutes limit must be a whole number from 1 to 60, or empty to follow the organization",
+                    {
+                        style: {
+                            backgroundColor: "#ef4444",
+                            color: "white",
+                            border: "none",
+                        },
+                    },
+                );
+                return;
+            }
+            if (idleMinutes !== (data?.idle_minutes_limit ?? null)) {
+                payload.idle_minutes_limit = idleMinutes;
+            }
+            const idlePolicy = idle.policy === "inherit" ? null : idle.policy;
+            if (idlePolicy !== (data?.idle_time_policy ?? null)) {
+                payload.idle_time_policy = idlePolicy;
             }
 
             // If nothing changed
@@ -533,6 +588,108 @@ const SingleMemberPage = ({
                             </div>
                         );
                     })}
+                </div>
+            </section>
+
+            <section className="rounded-[12px] border border-borderColor bg-white/95 p-5 backdrop-blur dark:border-darkBorder dark:bg-darkSecondaryBg/95 sm:p-6">
+                <div className="mb-5">
+                    <h3 className="text-xl font-semibold text-headingTextColor dark:text-darkTextPrimary">
+                        Idle Settings
+                    </h3>
+                    <p className="mt-1 text-sm text-subTextColor dark:text-darkTextSecondary">
+                        Give this employee their own idle settings, or keep the
+                        organization&apos;s. Applied by the desktop app within about
+                        10 minutes of saving.
+                    </p>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                        <label
+                            htmlFor="member-idle-minutes"
+                            className="text-sm font-medium text-headingTextColor dark:text-darkTextPrimary"
+                        >
+                            Idle minutes limit
+                        </label>
+                        <div className="relative">
+                            <Clock3 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subTextColor dark:text-darkTextSecondary" />
+                            <Input
+                                id="member-idle-minutes"
+                                // Text, not number: a number input reports "" for what it
+                                // cannot parse ("1e"), which would read as "follow the
+                                // organization" and clear the override unseen.
+                                type="text"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                maxLength={3}
+                                placeholder={`Organization default (${orgIdleMinutes})`}
+                                value={idle.minutes}
+                                onChange={(event) =>
+                                    setIdle((prev) => ({
+                                        ...prev,
+                                        minutes: event.target.value,
+                                    }))
+                                }
+                                aria-invalid={idleMinutesInvalid}
+                                aria-describedby="member-idle-minutes-help"
+                                className="pl-9 pr-16 dark:bg-darkPrimaryBg dark:border-darkBorder"
+                            />
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-subTextColor dark:text-darkTextSecondary">
+                                minutes
+                            </span>
+                        </div>
+                        <p
+                            id="member-idle-minutes-help"
+                            className={cn(
+                                "text-xs",
+                                idleMinutesInvalid
+                                    ? "text-red-500"
+                                    : "text-subTextColor dark:text-darkTextSecondary",
+                            )}
+                        >
+                            {idleMinutesInvalid
+                                ? "Enter a whole number from 1 to 60, or leave it empty."
+                                : `Leave empty to follow the organization (${orgIdleMinutes} minutes).`}
+                        </p>
+                    </div>
+
+                    <div className="space-y-2">
+                        <label
+                            id="member-idle-policy-label"
+                            className="text-sm font-medium text-headingTextColor dark:text-darkTextPrimary"
+                        >
+                            Keep idle time
+                        </label>
+                        <Select
+                            value={idle.policy}
+                            onValueChange={(value) =>
+                                setIdle((prev) => ({
+                                    ...prev,
+                                    policy: value as MemberIdlePolicy,
+                                }))
+                            }
+                        >
+                            <SelectTrigger
+                                aria-labelledby="member-idle-policy-label"
+                                className="dark:bg-darkPrimaryBg dark:border-darkBorder"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="dark:border-darkBorder">
+                                <SelectItem value="inherit">
+                                    Follow organization ({idleTimePolicyLabel(orgIdlePolicy)})
+                                </SelectItem>
+                                {IDLE_TIME_POLICY_OPTIONS.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <p className="text-xs text-subTextColor dark:text-darkTextSecondary">
+                            {idleTimePolicyDescription(effectiveIdlePolicy)}
+                        </p>
+                    </div>
                 </div>
             </section>
 

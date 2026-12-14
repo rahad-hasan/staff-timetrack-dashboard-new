@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import type { IdleTimePolicy } from "@/lib/idleTimePolicy";
 import type { SignupSource } from "@/lib/signupSources";
 
 export interface IMeta {
@@ -358,6 +359,7 @@ export type ICompany = {
   address: string;
   time_zone: string;
   idle_minutes_limit: number;
+  idle_time_policy: IdleTimePolicy;
   url_tracking_enabled: boolean;
   screenshot_delete_enabled: boolean;
   week_start: string;

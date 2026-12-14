@@ -60,6 +60,10 @@ import {
 import { popularTimeZoneList } from "@/utils/TimeZoneList";
 import { currencies } from "@/utils/CurrencyList";
 import { weekendPreview } from "@/lib/payroll";
+import {
+  IDLE_TIME_POLICY_OPTIONS,
+  idleTimePolicyDescription,
+} from "@/lib/idleTimePolicy";
 
 const daysOfWeek = [
   "Monday",
@@ -130,11 +134,13 @@ const Configuration = ({ data }: { data: ICompany }) => {
       time_zone: data?.time_zone || "",
       currency: data?.currency || "USD",
       idle_minutes_limit: data?.idle_minutes_limit || 10,
+      idle_time_policy: data?.idle_time_policy ?? "prompt",
       week_start: data?.week_start || "Monday",
       weekly_leave_count: data?.weekly_leave_count ?? 2,
     },
   });
 
+  const watchIdleTimePolicy = form.watch("idle_time_policy");
   const watchWeekStart = form.watch("week_start");
   const watchWeeklyLeaveCount = form.watch("weekly_leave_count");
   const weekendLabel = weekendPreview(
@@ -385,7 +391,7 @@ const Configuration = ({ data }: { data: ICompany }) => {
               accent="amber"
             />
 
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 items-start gap-4">
               <FormField
                 control={form.control}
                 name="time_zone"
@@ -541,6 +547,35 @@ const Configuration = ({ data }: { data: ICompany }) => {
                         </span>
                       </div>
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="idle_time_policy"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required={true}>Keep Idle Time</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="dark:bg-darkPrimaryBg dark:border-darkBorder">
+                          <SelectValue placeholder="Choose what happens to idle time" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="dark:border-darkBorder">
+                        {IDLE_TIME_POLICY_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-subTextColor dark:text-darkTextSecondary">
+                      {idleTimePolicyDescription(watchIdleTimePolicy)} Members
+                      with their own setting keep it.
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}

@@ -3,6 +3,7 @@
 import { baseApi } from "../baseApi";
 import type { QueryParams } from "@/utils/buildQuery";
 import { EmploymentStatus, IMember, IResponse } from "@/types/type";
+import type { IdleTimePolicy } from "@/lib/idleTimePolicy";
 
 export const getMembers = async (query: QueryParams = {}): Promise<IResponse<IMember[]>> => {
   return await baseApi(`/auth/employees`, {
@@ -64,6 +65,9 @@ export const editMember = async ({
     birth_day?: string | null;
     is_active?: boolean;
     is_tracking?: boolean;
+    // null = follow the organization's idle settings again.
+    idle_minutes_limit?: number | null;
+    idle_time_policy?: IdleTimePolicy | null;
     url_tracking?: boolean;
     multi_factor_auth?: boolean;
   };
