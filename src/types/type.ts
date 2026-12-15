@@ -693,6 +693,21 @@ export type TTimelineEmptySlot = {
   to_time: string; // UTC ISO
 };
 
+/**
+ * An empty slot (no screenshot) that holds worked time: a manual entry, or
+ * tracked time whose screenshot never arrived. Drawn as a time card.
+ */
+export type TTimelineTimeSlot = TTimelineEmptySlot & {
+  format_from_time: string; // "04:00 PM"
+  format_to_time: string;
+  total_duration: number; // minutes (1–10)
+  time_entry: {
+    manual: boolean;
+    project_name: string;
+    task_name: string | null;
+  };
+};
+
 // Slot with data
 export type TTimelineDataSlot = {
   type: "data";
@@ -720,7 +735,7 @@ export type TTimelineDataSlot = {
 };
 
 // Slot union
-export type TTimelineSlot = TTimelineDataSlot | TTimelineEmptySlot;
+export type TTimelineSlot = TTimelineDataSlot | TTimelineEmptySlot | TTimelineTimeSlot;
 
 /* =========================
  * Hour Block

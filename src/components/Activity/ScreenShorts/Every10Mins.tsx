@@ -17,6 +17,7 @@ import { deleteScreenshot } from "@/actions/screenshots/action";
 import { actionErrorMessage } from "@/lib/actionErrors";
 import { toast } from "sonner";
 import ScreenshotImage, { EAGER_SCREENSHOT_TILES } from "./ScreenshotImage";
+import TimeEntrySlotCard from "./TimeEntrySlotCard";
 import { TTimelineDataSlot, TTimelineHourBlock } from "@/types/type";
 // import emptyActivity from "../../../assets/empty_activity.png";
 
@@ -119,7 +120,9 @@ const Every10Mins = ({
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4 pl-4 py-5 border-l dark:border-darkBorder">
             {hourGroup?.slots?.map((block) =>
-              block.type === "empty" ? (
+              block.type === "empty" && "time_entry" in block ? (
+                <TimeEntrySlotCard key={block.from_time} slot={block} />
+              ) : block.type === "empty" ? (
                 <div key={block.from_time} className=" ">
                   <div className="min-h-10 flex items-center justify-center border border-dashed border-borderColor dark:border-darkBorder rounded-lg bg-gray-50/50 dark:bg-darkSecondaryBg xl:mt-14">
                     {/* <Image src={emptyActivity} alt="No Activity" className="w-full rounded-lg" height={200} width={200} /> */}
