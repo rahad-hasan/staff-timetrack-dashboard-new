@@ -52,7 +52,8 @@ export const getIntegrationStatuses = async (
 ): Promise<Record<string, IntegrationStatusResponse>> => {
     const keys = Array.isArray(providers)
         ? [...new Set(providers)].filter(
-              (key) => key === "slack" || isProviderKey(key),
+              (key) =>
+                  key === "slack" || key === "zapier" || isProviderKey(key),
           )
         : [];
 
@@ -71,6 +72,26 @@ export const getIntegrationStatuses = async (
                                 type: "messaging",
                                 status: workspace.status,
                                 connected: workspace.connected === true,
+                            },
+                        ];
+                    }
+                    if (key === "zapier") {
+                        // zapier spec §4: "Connected" = the company has at
+                        // least one active key (the admin's list is the
+                        // company's; revoked keys are left out by default)
+                        const res: IResponse<unknown[]> =
+                            await baseApi("/zapier/keys");
+                        if (!res?.success || !Array.isArray(res.data)) {
+                            return null;
+                        }
+                        const connected = res.data.length > 0;
+                        return [
+                            key,
+                            {
+                                provider: "zapier",
+                                type: "automation",
+                                status: connected ? "connected" : "disconnected",
+                                connected,
                             },
                         ];
                     }

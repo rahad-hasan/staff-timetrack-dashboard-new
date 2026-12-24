@@ -38,7 +38,7 @@ import {
     CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { popularTimeZoneList } from "@/utils/TimeZoneList";
+import { findTimeZoneOption, popularTimeZoneList } from "@/utils/TimeZoneList";
 import { cn } from "@/lib/utils";
 import PhoneNumberField from "@/components/Common/PhoneNumberField";
 
@@ -336,7 +336,7 @@ const Profile = () => {
                                                     >
                                                         <span className="truncate">
                                                             {field.value
-                                                                ? popularTimeZoneList.find((tz) => tz.value === field.value)?.label
+                                                                ? findTimeZoneOption(field.value)?.label
                                                                 : "Select time zone"}
                                                         </span>
                                                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -362,7 +362,7 @@ const Profile = () => {
                                                                     <Check
                                                                         className={cn(
                                                                             "mr-2 h-4 w-4",
-                                                                            tz.value === field.value ? "opacity-100" : "opacity-0"
+                                                                            tz.value === findTimeZoneOption(field.value)?.value ? "opacity-100" : "opacity-0"
                                                                         )}
                                                                     />
                                                                     {tz.label}

@@ -57,7 +57,7 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
-import { popularTimeZoneList } from "@/utils/TimeZoneList";
+import { findTimeZoneOption, popularTimeZoneList } from "@/utils/TimeZoneList";
 import { currencies } from "@/utils/CurrencyList";
 import { weekendPreview } from "@/lib/payroll";
 import {
@@ -409,9 +409,7 @@ const Configuration = ({ data }: { data: ICompany }) => {
                             <span className="flex items-center gap-2 truncate">
                               <Globe className="h-4 w-4 text-subTextColor dark:text-darkTextSecondary" />
                               {field.value
-                                ? popularTimeZoneList.find(
-                                    (tz) => tz.value === field.value,
-                                  )?.label
+                                ? findTimeZoneOption(field.value)?.label
                                 : "Select time zone"}
                             </span>
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -441,7 +439,7 @@ const Configuration = ({ data }: { data: ICompany }) => {
                                   <Check
                                     className={cn(
                                       "mr-2 h-4 w-4",
-                                      tz.value === field.value
+                                      tz.value === findTimeZoneOption(field.value)?.value
                                         ? "opacity-100"
                                         : "opacity-0",
                                     )}

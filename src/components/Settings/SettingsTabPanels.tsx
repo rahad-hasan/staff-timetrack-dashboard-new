@@ -18,6 +18,10 @@ export const SlackConnectedAppsPanel = dynamic(
   () => import("@/components/Integrations/SlackConnectedApps"),
 );
 
+export const ZapierConnectedAppsPanel = dynamic(
+  () => import("@/components/Integrations/zapier/ZapierConnectedApps"),
+);
+
 export const ConfigurationTab = dynamic(() => import("./Configuration"), {
   loading,
 });

@@ -5,6 +5,7 @@ import jiraLogo from "@/assets/integrations/jira.svg";
 import asanaLogo from "@/assets/integrations/asana.svg";
 import trelloLogo from "@/assets/integrations/trello.svg";
 import slackLogo from "@/assets/integrations/slack.svg";
+import zapierLogo from "@/assets/integrations/zapier.svg";
 import { Folder, Hash, LucideIcon, Users } from "lucide-react";
 
 export type IntegrationKey =
@@ -13,13 +14,18 @@ export type IntegrationKey =
     | "jira"
     | "asana"
     | "trello"
-    | "slack";
+    | "slack"
+    | "zapier";
 
 export interface IntegrationDef {
     key: IntegrationKey;
     name: string;
     logo: StaticImageData;
-    category: "project_management" | "meetings_events" | "messaging";
+    category:
+        | "project_management"
+        | "meetings_events"
+        | "messaging"
+        | "automation";
     categoryLabel: string;
     blurb: string;
     available: boolean;
@@ -254,6 +260,25 @@ export const INTEGRATIONS: IntegrationDef[] = [
         apiBase: "/slack",
         noun: { singular: "channel", plural: "channels" },
         countNoun: "message",
+        groupBy: "none",
+        capabilities: { boardPicker: false, sync: false, importDefaults: false },
+    },
+    {
+        key: "zapier",
+        name: "Zapier",
+        logo: zapierLogo,
+        // automation surface (zapier spec §1): no OAuth popup and no status
+        // endpoint — members create API keys here and paste them into Zapier.
+        // AppIntegrations routes it to ZapierIntegrationDetail, and the hub
+        // chip comes from GET /zapier/keys (appIntegrationAction.ts)
+        category: "automation",
+        categoryLabel: "Automation",
+        blurb:
+            "Send time, attendance, leave, project and task events to thousands of apps.",
+        available: true,
+        apiBase: "/zapier",
+        noun: { singular: "key", plural: "keys" },
+        countNoun: "zap",
         groupBy: "none",
         capabilities: { boardPicker: false, sync: false, importDefaults: false },
     },
