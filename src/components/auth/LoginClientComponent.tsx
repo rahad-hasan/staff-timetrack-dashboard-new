@@ -26,6 +26,7 @@ import { beginClientSession, resetClientSession } from "@/lib/clientSession";
 import logoWithSlogan from "../../assets/logo-with-text.webp";
 import logoForDark from "../../assets/logo-with-text-dark.png";
 import { requiresOrganizationOnboarding } from "@/lib/authSession";
+import { safeNextPath } from "@/lib/zapierAuthorize";
 import { MARKETING_SIGN_UP_URL, MARKETING_SITE_URL } from "@/lib/siteLinks";
 import {
   buildCreateOrganizationUrl,
@@ -63,6 +64,7 @@ const LoginClientComponent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
+  const next = safeNextPath(searchParams.get("next"));
 
   // Auto-rotate hero slider
   useEffect(() => {
@@ -87,9 +89,9 @@ const LoginClientComponent = () => {
   const enterDashboard = useCallback(
     (data: any) => {
       beginClientSession(data);
-      router.push("/dashboard");
+      router.push(next ?? "/dashboard");
     },
-    [router],
+    [router, next],
   );
 
   async function onSubmit(values: z.infer<typeof loginSchema>) {

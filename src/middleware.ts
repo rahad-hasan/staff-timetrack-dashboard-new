@@ -11,6 +11,7 @@ import {
   normalizeAwc,
   parseConsent,
 } from "@/lib/awinClick";
+import { loginPathFor, ZAPIER_AUTHORIZE_PATH } from "@/lib/zapierAuthorize";
 
 /**
  * `pathname` on the origin the browser actually used.
@@ -105,7 +106,13 @@ export function middleware(request: NextRequest) {
 
   let response: NextResponse;
   if (!isPublic && (!token || !JWT_SHAPE.test(token))) {
-    response = NextResponse.redirect(publicUrl(request, "/auth/login"));
+    // Only the Zapier consent page comes back after sign-in: the member is in
+    // the middle of connecting, in a window Zapier opened.
+    const login =
+      pathname === ZAPIER_AUTHORIZE_PATH
+        ? loginPathFor(pathname + request.nextUrl.search)
+        : "/auth/login";
+    response = NextResponse.redirect(publicUrl(request, login));
     // Drop a value that can never work rather than carry it on every request.
     if (token) response.cookies.delete("accessToken");
   } else {
@@ -118,7 +125,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   // Every authenticated top-level segment: each `(main_layout)` child plus the
-  // standalone /billing and /onboarding pages. A new segment that is not
+  // standalone /billing, /onboarding and /integrations pages. A new segment that is not
   // listed here renders for signed-out visitors. Public by omission:
   // /session-expired, /api/**, Next internals and static files. /auth/** is
   // listed last for the Awin click capture only and is exempted from the
@@ -142,6 +149,7 @@ export const config = {
     "/download/:path*",
     "/payroll/:path*",
     "/support/:path*",
+    "/integrations/:path*",
     "/auth/:path*",
   ],
 };

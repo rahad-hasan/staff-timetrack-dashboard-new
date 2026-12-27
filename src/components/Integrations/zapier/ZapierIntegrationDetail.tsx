@@ -4,56 +4,59 @@ import { disconnectZapier } from "@/actions/integrations/zapierAction";
 import { Button } from "@/components/ui/button";
 import { actionErrorMessage } from "@/lib/actionErrors";
 import { useBillingStore } from "@/store/billingStore";
-import { ArrowLeft, ExternalLink, Unlink, Users } from "lucide-react";
+import { ArrowLeft, Unlink, Users } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import type { IntegrationDef } from "../registry";
-import { useZapierKeys, useZapierSubscriptions } from "./useZapierData";
+import { useZapierConnections, useZapierSubscriptions } from "./useZapierData";
 import {
     pausedReason,
     plural,
-    ZAPIER_APP_URL,
     zapierPlanState,
 } from "./zapierCopy";
-import { ZapierConfirmDialog } from "./ZapierDialogs";
-import { revokeKeyWithToast, ZapierKeyList, ZapierYourKeys } from "./ZapierKeys";
+import { ZapierConfirmDialog } from "./ZapierConfirmDialog";
 import {
-    KeysSkeleton,
+    disconnectWithToast,
+    ZapierConnectionList,
+    ZapierYourConnections,
+} from "./ZapierConnections";
+import {
+    ConnectionsSkeleton,
     LoadError,
     PausedBanner,
-    ShowRevokedSwitch,
+    ShowEndedSwitch,
     ZapierStatusChip,
 } from "./ZapierShared";
 import ZapierZapsTable from "./ZapierZapsTable";
 
 const DISCONNECT_COPY =
-    "Revokes every member's Zapier key and stops all Zaps for the whole company. Members can create new keys afterwards.";
+    "Ends every member's Zapier connection and stops all Zaps for the whole company. Members can connect again afterwards; instant-trigger Zaps must then be turned off and on again.";
 
 interface ZapierIntegrationDetailProps {
     def: IntegrationDef;
-    /** The admin's own user id (server session): splits "Your keys" from the rest. */
+    /** The admin's own user id (server session): splits "Your connections" from the rest. */
     viewerId?: number;
     onBack: () => void;
 }
 
 /**
- * Admin Settings → App Integrations → Zapier (zapier spec §4). Not an OAuth
- * card: no popup and no status endpoint (§7.1). The admin's keys read
- * returns every key in the company, so one read feeds both key sections.
+ * Admin Settings → App Integrations → Zapier (zapier spec §4). The admin's
+ * read returns every connection in the company, so one read feeds both
+ * sections.
  */
 const ZapierIntegrationDetail = ({
     def,
     viewerId,
     onBack,
 }: ZapierIntegrationDetailProps) => {
-    const [includeRevoked, setIncludeRevoked] = useState(false);
+    const [showEnded, setShowEnded] = useState(false);
     const [includeEnded, setIncludeEnded] = useState(false);
     const [page, setPage] = useState(1);
 
-    const keys = useZapierKeys(includeRevoked);
+    const connections = useZapierConnections(showEnded);
     const zaps = useZapierSubscriptions(includeEnded, page);
-    const { refetch: refetchKeys } = keys;
+    const { refetch: refetchConnections } = connections;
     const { refetch: refetchZaps } = zaps;
 
     // the layout's BillingGate keeps this current for admin/manager/HR (§5)
@@ -61,23 +64,23 @@ const ZapierIntegrationDetail = ({
     const plan = zapierPlanState(billingStatus);
 
     const onChanged = useCallback(() => {
-        void refetchKeys({ silent: true });
+        void refetchConnections({ silent: true });
         void refetchZaps({ silent: true });
-    }, [refetchKeys, refetchZaps]);
+    }, [refetchConnections, refetchZaps]);
 
-    const all = keys.response?.data ?? [];
+    const all = connections.response?.data ?? [];
     const mine =
-        viewerId === undefined ? [] : all.filter((key) => key.owner?.id === viewerId);
+        viewerId === undefined ? [] : all.filter((row) => row.owner?.id === viewerId);
     const others =
-        viewerId === undefined ? all : all.filter((key) => key.owner?.id !== viewerId);
-    const activeCount = all.filter((key) => key.revoked_at === null).length;
+        viewerId === undefined ? all : all.filter((row) => row.owner?.id !== viewerId);
+    const activeCount = all.filter((row) => row.revoked_at === null).length;
     const paused = pausedReason(plan);
 
     const handleDisconnect = async () => {
         try {
             const res = await disconnectZapier();
             if (res?.success) {
-                toast.success(`Revoked ${plural(res.data?.revoked ?? 0, "key")}`);
+                toast.success(`Ended ${plural(res.data?.revoked ?? 0, "connection")}`);
             } else {
                 toast.error(res?.message || "Could not disconnect Zapier.");
             }
@@ -109,7 +112,7 @@ const ZapierIntegrationDetail = ({
                                 <h3 className="text-base font-semibold text-headingTextColor dark:text-darkTextPrimary">
                                     {def.name}
                                 </h3>
-                                {keys.response && <ZapierStatusChip connected={activeCount > 0} />}
+                                {connections.response && <ZapierStatusChip connected={activeCount > 0} />}
                             </div>
                             <p className="mt-1 text-xs text-subTextColor dark:text-darkTextSecondary max-w-md">
                                 {def.blurb}
@@ -123,33 +126,15 @@ const ZapierIntegrationDetail = ({
                         </p>
                         <ul className="mt-2 space-y-1.5 text-xs text-subTextColor dark:text-darkTextSecondary list-disc pl-4">
                             <li>
-                                Create a key below. In Zapier, choose Staff Time Tracker, click
-                                Sign in, and paste the key.
-                                {ZAPIER_APP_URL && (
-                                    <>
-                                        {" "}
-                                        <a
-                                            href={ZAPIER_APP_URL}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
-                                        >
-                                            Open Zapier
-                                            <ExternalLink className="h-3 w-3" />
-                                        </a>
-                                    </>
-                                )}
+                                A connection acts as the member who made it, with their
+                                current role: Zaps of admins, managers and HR see the whole
+                                company&apos;s data, as they do in the dashboard; other
+                                members&apos; Zaps see only their own. Payroll triggers work
+                                only for admins and HR.
                             </li>
                             <li>
-                                A key acts as the member who created it, with their current
-                                role: admin, manager and HR keys see the whole company&apos;s
-                                data, as they do in the dashboard; other members&apos; keys see
-                                only their own. Payroll triggers work only with admin and HR
-                                keys.
-                            </li>
-                            <li>
-                                Every member can create their own keys under Settings → Profile
-                                → Connected apps.
+                                Every member can connect their own Zapier account under
+                                Settings → Profile → Connected apps.
                             </li>
                             <li>
                                 Instant triggers (leave, projects, tasks, payroll) are listed
@@ -167,21 +152,21 @@ const ZapierIntegrationDetail = ({
                     )}
 
                     <div className="mt-6">
-                        {keys.loading && !keys.response ? (
-                            <KeysSkeleton />
-                        ) : keys.error && !keys.response ? (
-                            <LoadError message={keys.error} onRetry={() => void keys.refetch()} />
+                        {connections.loading && !connections.response ? (
+                            <ConnectionsSkeleton />
+                        ) : connections.error && !connections.response ? (
+                            <LoadError message={connections.error} onRetry={() => void connections.refetch()} />
                         ) : (
                             <>
-                                <ZapierYourKeys
-                                    keys={mine}
+                                <ZapierYourConnections
+                                    connections={mine}
                                     plan={plan}
                                     canOpenBilling
                                     onChanged={onChanged}
                                     toolbar={
-                                        <ShowRevokedSwitch
-                                            checked={includeRevoked}
-                                            onCheckedChange={setIncludeRevoked}
+                                        <ShowEndedSwitch
+                                            checked={showEnded}
+                                            onCheckedChange={setShowEnded}
                                         />
                                     }
                                 />
@@ -190,23 +175,21 @@ const ZapierIntegrationDetail = ({
                                     <div className="flex items-center gap-2">
                                         <Users className="h-4 w-4 text-subTextColor dark:text-darkTextSecondary" />
                                         <p className="text-sm font-medium text-headingTextColor dark:text-darkTextPrimary">
-                                            All members&apos; keys
+                                            Other members
                                         </p>
                                     </div>
                                     <p className="mt-1 text-xs text-subTextColor dark:text-darkTextSecondary">
-                                        You can revoke any member&apos;s key. Only its owner can
-                                        rotate it.
+                                        You can disconnect any member&apos;s Zapier account.
                                     </p>
                                     <div className="mt-3">
-                                        {/* §7.3 — no Rotate on someone else's key */}
-                                        <ZapierKeyList
-                                            keys={others}
+                                        <ZapierConnectionList
+                                            connections={others}
                                             showOwner
-                                            onRevoke={(key) => revokeKeyWithToast(key, onChanged)}
+                                            onDisconnect={(row) => disconnectWithToast(row, onChanged)}
                                             emptyText={
-                                                includeRevoked
-                                                    ? "No other member has created a Zapier key."
-                                                    : "No other member has an active Zapier key."
+                                                showEnded
+                                                    ? "No other member has connected Zapier."
+                                                    : "No other member is connected to Zapier."
                                             }
                                         />
                                     </div>

@@ -263,12 +263,15 @@ export async function endServerSession(): Promise<boolean> {
  * The one place every live-chat session token is forgotten: someone who signs
  * out is done with this browser, and the next person at it must not find a
  * token that resumes their conversation.
+ *
+ * `destination` is where the browser goes next: the sign-in page, or one that
+ * returns to the Zapier consent page ("Not you?").
  */
-export async function signOut(): Promise<boolean> {
+export async function signOut(destination = "/auth/login"): Promise<boolean> {
   if (!(await endServerSession())) return false;
   resetClientSession();
   forgetSessionTokens();
-  window.location.replace("/auth/login");
+  window.location.replace(destination);
   return true;
 }
 

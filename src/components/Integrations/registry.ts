@@ -267,8 +267,9 @@ export const INTEGRATIONS: IntegrationDef[] = [
         key: "zapier",
         name: "Zapier",
         logo: zapierLogo,
-        // automation surface (zapier spec §1): no OAuth popup and no status
-        // endpoint — members create API keys here and paste them into Zapier.
+        // automation surface (zapier spec §1): Zapier signs in to us, not we to
+        // it, so no OAuth popup of ours and no status endpoint. Each member
+        // connects from Zapier's side and lands on /integrations/zapier/authorize.
         // AppIntegrations routes it to ZapierIntegrationDetail, and the hub
         // chip comes from GET /zapier/keys (appIntegrationAction.ts)
         category: "automation",
@@ -277,7 +278,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
             "Send time, attendance, leave, project and task events to thousands of apps.",
         available: true,
         apiBase: "/zapier",
-        noun: { singular: "key", plural: "keys" },
+        noun: { singular: "connection", plural: "connections" },
         countNoun: "zap",
         groupBy: "none",
         capabilities: { boardPicker: false, sync: false, importDefaults: false },

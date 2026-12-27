@@ -77,8 +77,8 @@ export const getIntegrationStatuses = async (
                     }
                     if (key === "zapier") {
                         // zapier spec §4: "Connected" = the company has at
-                        // least one active key (the admin's list is the
-                        // company's; revoked keys are left out by default)
+                        // least one active connection (the admin's list is the
+                        // company's; ended ones are left out by default)
                         const res: IResponse<unknown[]> =
                             await baseApi("/zapier/keys");
                         if (!res?.success || !Array.isArray(res.data)) {

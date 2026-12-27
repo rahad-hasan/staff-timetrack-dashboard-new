@@ -2,7 +2,7 @@
 
 import { readLiveJson } from "@/lib/readLiveJson";
 import type { IResponse } from "@/types/type";
-import type { ZapierKey, ZapierSubscription } from "@/types/zapier";
+import type { ZapierConnection, ZapierSubscription } from "@/types/zapier";
 import type { QueryParams } from "@/utils/buildQuery";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -89,12 +89,12 @@ function useLiveRead<T>(
     return { response, loading, error, refetch };
 }
 
-/** §2.2 — an admin gets the company's keys, anyone else their own. */
-export const useZapierKeys = (includeRevoked: boolean) =>
-    useLiveRead<ZapierKey[]>(
+/** An admin gets the company's connections, anyone else their own. */
+export const useZapierConnections = (includeRevoked: boolean) =>
+    useLiveRead<ZapierConnection[]>(
         "/api/zapier/keys",
         { include_revoked: includeRevoked ? "true" : undefined },
-        "Couldn't load the Zapier keys.",
+        "Couldn't load the Zapier connections.",
     );
 
 /** §2.6 — paged; an admin gets the company's zaps, anyone else their own. */

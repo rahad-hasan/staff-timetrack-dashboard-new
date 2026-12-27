@@ -1,14 +1,13 @@
 import type { IBillingStatus } from "@/types/billing";
 import type { ZapierEndReason, ZapierRevokeReason } from "@/types/zapier";
 
-/** The API's cap (zapier spec §2.1): more active keys per member is a 400. */
-export const MAX_ACTIVE_KEYS = 10;
-
-export const LABEL_MAX = 60;
+/** The API's cap: more active connections per member is a 409. */
+export const MAX_CONNECTIONS = 10;
 
 /**
- * The Zapier app's invite or public URL, once it exists (spec §3.1). Unset,
- * or anything that is not an https zapier.com address, renders no link.
+ * The Zapier app's invite or public URL: where "Connect to Zapier" goes.
+ * Unset, or anything that is not an https zapier.com address, renders the
+ * steps without a button.
  */
 const configuredAppUrl = process.env.NEXT_PUBLIC_ZAPIER_APP_URL ?? "";
 export const ZAPIER_APP_URL =
@@ -31,32 +30,49 @@ export const EVENT_LABELS: Record<string, string> = {
 export const END_REASON_LABELS: Record<ZapierEndReason, string> = {
     unsubscribed: "Turned off in Zapier",
     gone: "Deleted in Zapier",
-    revoked: "Key revoked",
+    revoked: "Disconnected",
     invalid_url: "Stopped: invalid Zapier address",
     failing: "Stopped after repeated delivery failures",
 };
 
-/** §6: the badge on a revoked row. */
+/** The badge on an ended connection. */
 export const REVOKE_LABELS: Record<ZapierRevokeReason, string> = {
-    user: "Revoked",
-    admin: "Revoked by admin",
-    rotated: "Rotated",
+    user: "Disconnected",
+    admin: "Disconnected by admin",
     disconnect_all: "Disconnected",
+    expired: "Expired: not used for 90 days",
+    code_replay: "Stopped for security",
+    rotated: "Old API key",
+    auth_migrated: "Old API key",
 };
 
-/** §4: what a key's Zaps can see, by the viewer's role. */
-export const scopeLine = (role: string | undefined) =>
-    role === "employee" || role === "project_manager"
-        ? "Zaps you build with your key see only your own time, attendance, leave and tasks."
-        : "Zaps you build with your key see the whole company's data, like you do in the dashboard.";
+const isMemberRole = (role: string | undefined) =>
+    role === "employee" || role === "project_manager";
 
-export const CONNECT_STEPS =
-    "In Zapier, choose Staff Time Tracker, click Sign in, and paste your key.";
+/** What a member's Zaps can see, by the viewer's role. */
+export const scopeLine = (role: string | undefined) =>
+    isMemberRole(role)
+        ? "Your Zaps see only your own time, attendance, leave and tasks, and the projects you are assigned to."
+        : "Your Zaps see the whole company's data, like you do in the dashboard.";
+
+/** The consent page: what clicking Allow grants, by role (the API decides). */
+export const consentScopes = (role: string): string[] => [
+    isMemberRole(role)
+        ? "Read your own time entries, attendance, leave and tasks, and the projects you are assigned to"
+        : "Read the whole company's time entries, attendance, leave, projects, tasks and members",
+    ...(role === "admin" || role === "hr" ? ["Know when payroll is generated"] : []),
+    "Create tasks, projects and clients, and change a task's status, where your role allows it",
+];
+
+/** How to connect, for the button and for when no app address is configured. */
+export const CONNECT_STEPS = ZAPIER_APP_URL
+    ? "Zapier opens in a new tab. When it asks you to connect Staff Time Tracker, click Sign in, then Allow."
+    : "In Zapier, choose Staff Time Tracker, click Sign in, then Allow.";
 
 /**
  * Whether the company may use Zapier, as far as the viewer can tell (§5).
  * Only admin, manager and HR can read billing status; for everyone else, and
- * while the status is not in, it is "unknown": the create button shows and
+ * while the status is not in, it is "unknown": the connect button shows and
  * the API's answer decides.
  */
 export type ZapierPlanState =
@@ -99,6 +115,6 @@ export const pausedReason = (plan: ZapierPlanState): string | null => {
     return null;
 };
 
-/** "1 key", "3 keys" */
+/** "1 zap", "3 zaps" */
 export const plural = (count: number, noun: string) =>
     `${count} ${noun}${count === 1 ? "" : "s"}`;

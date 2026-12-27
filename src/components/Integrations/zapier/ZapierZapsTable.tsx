@@ -81,7 +81,7 @@ const Health = ({ row }: { row: ZapierSubscription }) => {
 interface ZapierZapsTableProps {
     title: string;
     read: LiveRead<ZapierSubscription[]>;
-    /** Admin: each row names the key's owner. */
+    /** Admin: each row names the connection's owner. */
     showOwner: boolean;
     includeEnded: boolean;
     onIncludeEndedChange: (value: boolean) => void;
@@ -107,7 +107,7 @@ const ZapierZapsTable = ({
     const meta = read.response?.meta;
     const totalPages = Math.max(1, Number(meta?.totalPages) || 1);
 
-    // rows ended or keys revoked elsewhere can leave this page past the end
+    // rows ended or connections ended elsewhere can leave this page past the end
     useEffect(() => {
         if (read.response && page > totalPages) onPageChange(totalPages);
     }, [read.response, page, totalPages, onPageChange]);

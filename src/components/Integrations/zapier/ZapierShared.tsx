@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import { Check, Unlink } from "lucide-react";
 
 /**
- * §4 — "Connected" when at least one key is active. Never from
- * `active_zaps` (§7.6): polled triggers use a key without subscribing.
+ * §4 — "Connected" when at least one connection is active. Never from
+ * `active_zaps`: polled triggers use a connection without subscribing.
  */
 export const ZapierStatusChip = ({ connected }: { connected: boolean }) => {
     const Icon = connected ? Check : Unlink;
@@ -26,7 +26,7 @@ export const ZapierStatusChip = ({ connected }: { connected: boolean }) => {
     );
 };
 
-/** §5 — keys stay listed and revocable while the plan refuses Zapier. */
+/** Connections stay listed and can be ended while the plan refuses Zapier. */
 export const PausedBanner = ({ reason }: { reason: string }) => (
     <p className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200">
         Zapier is paused for your company: {reason}. Your Zaps resume automatically
@@ -34,7 +34,7 @@ export const PausedBanner = ({ reason }: { reason: string }) => (
     </p>
 );
 
-export const ShowRevokedSwitch = ({
+export const ShowEndedSwitch = ({
     checked,
     onCheckedChange,
 }: {
@@ -45,13 +45,13 @@ export const ShowRevokedSwitch = ({
         <Switch
             checked={checked}
             onCheckedChange={onCheckedChange}
-            aria-label="Show revoked keys"
+            aria-label="Show ended connections"
         />
-        Show revoked
+        Show ended
     </label>
 );
 
-export const KeysSkeleton = () => (
+export const ConnectionsSkeleton = () => (
     <div className="space-y-2 animate-pulse">
         <div className="h-16 rounded-lg bg-gray-200 dark:bg-gray-700" />
         <div className="h-16 rounded-lg bg-gray-200 dark:bg-gray-700" />

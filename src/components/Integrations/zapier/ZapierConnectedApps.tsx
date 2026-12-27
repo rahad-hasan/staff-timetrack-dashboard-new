@@ -7,20 +7,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getIntegrationDef, IntegrationDef } from "../registry";
-import { useZapierKeys, useZapierSubscriptions } from "./useZapierData";
+import { useZapierConnections, useZapierSubscriptions } from "./useZapierData";
 import {
-    CONNECT_STEPS,
     pausedReason,
     scopeLine,
     ZapierPlanState,
     zapierPlanState,
 } from "./zapierCopy";
-import { ZapierYourKeys } from "./ZapierKeys";
+import { ZapierYourConnections } from "./ZapierConnections";
 import {
-    KeysSkeleton,
+    ConnectionsSkeleton,
     LoadError,
     PausedBanner,
-    ShowRevokedSwitch,
+    ShowEndedSwitch,
     ZapierStatusChip,
 } from "./ZapierShared";
 import ZapierZapsTable from "./ZapierZapsTable";
@@ -41,9 +40,9 @@ const Card = ({ children }: { children: React.ReactNode }) => (
 );
 
 /**
- * An admin's keys read is the whole company's, and the admin page already
- * has "Your keys" with everything else (§4), so the profile points there
- * rather than showing the same keys in two places.
+ * An admin's read is the whole company's, and the admin page already has
+ * "Your connections" with everything else, so the profile points there
+ * rather than showing the same list in two places.
  */
 const AdminPointer = () => {
     const def = zapierDef();
@@ -57,7 +56,7 @@ const AdminPointer = () => {
                             Zapier
                         </p>
                         <p className="text-xs text-subTextColor dark:text-darkTextSecondary">
-                            Your keys and the company&apos;s connected zaps are under App
+                            Your connection and the company&apos;s Zaps are under App
                             Integrations.
                         </p>
                     </div>
@@ -70,17 +69,17 @@ const AdminPointer = () => {
     );
 };
 
-/** Every other Zapier role: own keys and own zaps (§4). */
+/** Every other Zapier role: own connections and own zaps. */
 const MemberCard = ({ role }: { role: string }) => {
     const def = zapierDef();
-    const [includeRevoked, setIncludeRevoked] = useState(false);
+    const [showEnded, setShowEnded] = useState(false);
     const [includeEnded, setIncludeEnded] = useState(false);
     const [page, setPage] = useState(1);
 
     // the API scopes both reads to the viewer for every role but admin
-    const keys = useZapierKeys(includeRevoked);
+    const connections = useZapierConnections(showEnded);
     const zaps = useZapierSubscriptions(includeEnded, page);
-    const { refetch: refetchKeys } = keys;
+    const { refetch: refetchConnections } = connections;
     const { refetch: refetchZaps } = zaps;
 
     // §5 — manager/HR read billing status (BillingGate keeps it current);
@@ -91,12 +90,12 @@ const MemberCard = ({ role }: { role: string }) => {
     const paused = pausedReason(plan);
 
     const onChanged = useCallback(() => {
-        void refetchKeys({ silent: true });
+        void refetchConnections({ silent: true });
         void refetchZaps({ silent: true });
-    }, [refetchKeys, refetchZaps]);
+    }, [refetchConnections, refetchZaps]);
 
-    const ownKeys = keys.response?.data ?? [];
-    const activeCount = ownKeys.filter((key) => key.revoked_at === null).length;
+    const own = connections.response?.data ?? [];
+    const activeCount = own.filter((row) => row.revoked_at === null).length;
 
     return (
         <Card>
@@ -105,10 +104,10 @@ const MemberCard = ({ role }: { role: string }) => {
                 <p className="text-sm font-medium text-headingTextColor dark:text-darkTextPrimary">
                     Zapier
                 </p>
-                {keys.response && <ZapierStatusChip connected={activeCount > 0} />}
+                {connections.response && <ZapierStatusChip connected={activeCount > 0} />}
             </div>
             <p className="mt-2 text-xs text-subTextColor dark:text-darkTextSecondary max-w-md">
-                {scopeLine(role)} {CONNECT_STEPS}
+                {scopeLine(role)}
             </p>
 
             {paused && activeCount > 0 && (
@@ -118,20 +117,20 @@ const MemberCard = ({ role }: { role: string }) => {
             )}
 
             <div className="mt-4">
-                {keys.loading && !keys.response ? (
-                    <KeysSkeleton />
-                ) : keys.error && !keys.response ? (
-                    <LoadError message={keys.error} onRetry={() => void keys.refetch()} />
+                {connections.loading && !connections.response ? (
+                    <ConnectionsSkeleton />
+                ) : connections.error && !connections.response ? (
+                    <LoadError message={connections.error} onRetry={() => void connections.refetch()} />
                 ) : (
-                    <ZapierYourKeys
-                        keys={ownKeys}
+                    <ZapierYourConnections
+                        connections={own}
                         plan={plan}
                         canOpenBilling={canReadBilling}
                         onChanged={onChanged}
                         toolbar={
-                            <ShowRevokedSwitch
-                                checked={includeRevoked}
-                                onCheckedChange={setIncludeRevoked}
+                            <ShowEndedSwitch
+                                checked={showEnded}
+                                onCheckedChange={setShowEnded}
                             />
                         }
                     />
@@ -158,7 +157,7 @@ const MemberCard = ({ role }: { role: string }) => {
 
 /**
  * Profile → Connected apps → Zapier (zapier spec §4): every Zapier role may
- * create keys, so this is not gated on admin (§7.4). The server decides
+ * connect, so this is not gated on admin. The server decides
  * whether to render it at all, from the live session role.
  */
 const ZapierConnectedApps = ({ role }: { role: string }) =>

@@ -1,69 +1,85 @@
 "use server";
 
 import type { IResponse } from "@/types/type";
-import type { ZapierRevealedKey } from "@/types/zapier";
+import type { ZapierAuthorization, ZapierAuthorizeParams } from "@/types/zapier";
 import { baseApi } from "../baseApi";
 
 /**
- * Key writes for the Zapier surface (docs/zapier_dashboard_spec.md §2). The
- * lists are read on mount, so they are route handlers instead
- * (/api/zapier/keys, /api/zapier/subscriptions).
+ * Writes for the Zapier surface (docs/zapier_dashboard_spec.md). The lists are
+ * read on mount, so they are route handlers instead (/api/zapier/keys,
+ * /api/zapier/subscriptions).
  *
- * Zapier is not an OAuth provider: there is no provider token, so a 401 here
- * is the session itself (§6) and takes baseApi's normal /session-expired
- * path — no `providerAuthPrefix`.
- *
- * No cache tags, as for Slack: the key lists live in client state that the
- * panels re-read after each write, so a tag would only re-render the whole
- * settings route into the response.
- *
- * The plain key comes back from create and rotate only. The caller hands it
- * to the reveal dialog and drops it when that closes (§7.2).
+ * No cache tags, as for Slack: the lists live in client state that the panels
+ * re-read after each write, so a tag would only re-render the whole settings
+ * route into the response.
  */
 const BASE = "/zapier/keys";
-
-/** The 404 the API gives an id that is not one of the caller's keys. */
-const notFound = <T>(): IResponse<T> =>
-    ({
-        success: false,
-        statusCode: 404,
-        message: "API key not found",
-    }) as IResponse<T>;
+const AUTHORIZE = "/zapier/oauth/authorize";
 
 /**
- * Server actions take client input: an id goes into the API path, so only a
- * positive integer may (never "1/../x").
+ * The member clicked Allow on the consent page: a single-use code for Zapier,
+ * inside the address to go to next. `expected` is who the page said it was
+ * connecting. The session cookie is shared by every tab, so if another tab
+ * signed someone else in meanwhile, nothing is granted.
+ *
+ * No redirects from here (session, billing): the page shows the answer.
  */
-const isKeyId = (id: unknown): id is number =>
-    typeof id === "number" && Number.isSafeInteger(id) && id > 0;
-
-/** Any Zapier role — 201 with `data.key` shown once (§2.1). */
-export const createZapierKey = async (
-    label: string,
-): Promise<IResponse<ZapierRevealedKey>> =>
-    await baseApi(BASE, {
-        method: "POST",
-        // the API's schema is strict: `label` and nothing else
-        body: { label: typeof label === "string" ? label.trim() : "" },
+export const approveZapier = async (
+    params: ZapierAuthorizeParams,
+    expected: { email: string; company: string },
+): Promise<IResponse<{ redirect_to: string }>> => {
+    const { response_type, client_id, redirect_uri, state, code_challenge, code_challenge_method } =
+        params;
+    const request = {
+        response_type,
+        client_id,
+        redirect_uri,
+        state,
+        code_challenge,
+        code_challenge_method,
+    };
+    const current: IResponse<ZapierAuthorization> = await baseApi(AUTHORIZE, {
+        query: request,
+        redirectOnUnauthorized: false,
     });
-
-/** The key's owner only, even for an admin — 201 with a new `data.key` (§2.3). */
-export const rotateZapierKey = async (
-    id: number,
-): Promise<IResponse<ZapierRevealedKey>> => {
-    if (!isKeyId(id)) return notFound();
-    return await baseApi(`${BASE}/${id}/rotate`, { method: "POST" });
+    if (!current?.success || !current.data) {
+        return current as unknown as IResponse<{ redirect_to: string }>;
+    }
+    if (
+        current.data.user.email !== expected.email ||
+        current.data.company.name !== expected.company
+    ) {
+        return {
+            success: false,
+            statusCode: 409,
+            message:
+                "You are now signed in with a different account. Reload this page and check who you are connecting.",
+        } as IResponse<{ redirect_to: string }>;
+    }
+    return await baseApi(AUTHORIZE, {
+        method: "POST",
+        body: request,
+        redirectOnUnauthorized: false,
+        skipPaymentRedirect: true,
+    });
 };
 
-/** The owner, or an admin for any key of the company — `data: null` (§2.4). */
-export const revokeZapierKey = async (
+/** The owner, or an admin for any connection of the company — `data: null`. */
+export const disconnectZapierConnection = async (
     id: number,
 ): Promise<IResponse<null>> => {
-    if (!isKeyId(id)) return notFound();
+    // Client input that goes into the API path: only a positive integer may.
+    if (!(typeof id === "number" && Number.isSafeInteger(id) && id > 0)) {
+        return {
+            success: false,
+            statusCode: 404,
+            message: "Connection not found",
+        } as IResponse<null>;
+    }
     return await baseApi(`${BASE}/${id}`, { method: "DELETE" });
 };
 
-/** Admin only — revokes every member's key and ends every zap (§2.5). */
+/** Admin only — ends every member's connection and every zap. */
 export const disconnectZapier = async (): Promise<
     IResponse<{ revoked: number }>
 > => await baseApi(BASE, { method: "DELETE" });

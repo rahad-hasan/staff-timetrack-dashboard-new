@@ -1,43 +1,52 @@
 /**
- * Wire shapes of the Zapier key routes (`/api/v1/zapier/keys`,
- * `/api/v1/zapier/subscriptions`) — docs/zapier_dashboard_spec.md §2.
+ * Wire shapes of the Zapier dashboard routes (`/api/v1/zapier/keys`,
+ * `/zapier/subscriptions`, `/zapier/oauth/authorize`) —
+ * docs/zapier_dashboard_spec.md. The API still calls the list "keys".
  */
 
-export type ZapierRevokeReason = "user" | "admin" | "rotated" | "disconnect_all";
+export type ZapierRevokeReason =
+    | "user"
+    | "admin"
+    | "disconnect_all"
+    | "expired"
+    | "code_replay"
+    /** API keys, retired when sign-in replaced them */
+    | "rotated"
+    | "auth_migrated";
 
-export interface ZapierKeyOwner {
-    id: number;
-    name: string | null;
-    email?: string | null;
-}
-
-/** A key as the dashboard sees it: a preview, never the secret. */
-export interface ZapierKey {
+/** One Zapier account a member connected by signing in. */
+export interface ZapierConnection {
     id: number;
     label: string;
-    key_preview: string;
-    owner: ZapierKeyOwner;
+    owner: { id: number; name: string | null; email?: string | null };
     created_at: string;
-    /** Written at most once every 5 minutes; null = never used. */
+    /** Written at most once every 5 minutes. */
     last_used_at: string | null;
     revoked_at: string | null;
     revoke_reason: ZapierRevokeReason | null;
-    rotated_from_id: number | null;
     /**
-     * Live instant-trigger subscriptions of this key. Polled triggers never
-     * create one, so 0 does NOT mean unused — `last_used_at` says that.
+     * Live instant-trigger subscriptions. Polled triggers never create one,
+     * so 0 does NOT mean unused — `last_used_at` says that.
      */
     active_zaps: number;
 }
 
-/**
- * The create (§2.1) and rotate (§2.3) answers — the only two that carry the
- * plain `key`. It goes to the reveal dialog and nowhere else.
- */
-export interface ZapierRevealedKey extends ZapierKey {
-    key: string;
-    /** Rotate only: how many instant triggers the old key's rotation ended. */
-    instant_triggers_ended?: number;
+/** What Zapier sends to the consent page; passed to the API unchanged. */
+export interface ZapierAuthorizeParams {
+    response_type: string;
+    client_id: string;
+    redirect_uri: string;
+    state: string;
+    code_challenge: string;
+    code_challenge_method: string;
+}
+
+/** `GET /zapier/oauth/authorize`: who would be connected. */
+export interface ZapierAuthorization {
+    user: { name: string | null; email: string; role: string };
+    company: { name: string };
+    /** Zapier's own address for "the member said no". */
+    deny_url: string;
 }
 
 export type ZapierEndReason =
@@ -47,7 +56,7 @@ export type ZapierEndReason =
     | "invalid_url"
     | "failing";
 
-/** One connected zap (§2.6). The hook URL is a secret and never sent. */
+/** One connected zap. The hook URL is a secret and never sent. */
 export interface ZapierSubscription {
     id: number;
     event: string;
@@ -62,7 +71,6 @@ export interface ZapierSubscription {
     key: {
         id: number;
         label: string;
-        key_preview: string;
         owner: { id: number; name: string | null };
     };
 }

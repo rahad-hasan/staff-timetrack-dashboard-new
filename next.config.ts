@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 // Relative, not `@/`: the config is loaded before tsconfig paths apply.
 import { MARKETING_SIGN_UP_URL } from "./src/lib/siteLinks";
+import { ZAPIER_AUTHORIZE_PATH } from "./src/lib/zapierAuthorize";
 
 /*
  * One identifier per build, inlined into every bundle — browser and server
@@ -130,6 +131,21 @@ const nextConfig: NextConfig = {
       // initials instead of rendering the provider's grey placeholder glyph.
       { protocol: "https", hostname: "icons.duckduckgo.com" },
     ],
+  },
+  async headers() {
+    return [
+      {
+        // The Zapier consent page grants access with one click, so no other
+        // site may frame it (clickjacking), and its address, which carries
+        // the request's state, is not sent on as a referrer.
+        source: ZAPIER_AUTHORIZE_PATH,
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "same-origin" },
+        ],
+      },
+    ];
   },
   async redirects() {
     return [
