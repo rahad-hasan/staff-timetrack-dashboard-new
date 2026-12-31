@@ -18,7 +18,7 @@ import type {
   TReleaseTargetId,
 } from "@/types/releases";
 
-export const RELEASE_REPO = "staff-time-tracker/desktop-app-releases";
+export const RELEASE_REPO = "staff-time-tracker/desktop-app-release";
 
 export const RELEASES_PAGE_URL = `https://github.com/${RELEASE_REPO}/releases`;
 
@@ -106,11 +106,11 @@ const buildFallbackAsset = (
 });
 
 /**
- * Pinned copy of v1.0.4 so the page still works when the feed is rate-limited
+ * Pinned copy of v1.5.0 so the page still works when the feed is rate-limited
  * or unreachable. These URLs are permanent: GitHub keeps release assets at
  * `/releases/download/<tag>/<name>` for the life of the tag.
  */
-const FALLBACK_VERSION = "1.0.4";
+const FALLBACK_VERSION = "1.5.0";
 
 export const FALLBACK_RELEASE: IReleaseInfo = {
   tag: `v${FALLBACK_VERSION}`,
@@ -120,17 +120,17 @@ export const FALLBACK_RELEASE: IReleaseInfo = {
     macArm: buildFallbackAsset(
       FALLBACK_VERSION,
       `StaffTimeTracker-${FALLBACK_VERSION}-arm64.dmg`,
-      104_743_620,
+      12_194_940,
     ),
     macX64: buildFallbackAsset(
       FALLBACK_VERSION,
       `StaffTimeTracker-${FALLBACK_VERSION}-x64.dmg`,
-      113_357_533,
+      13_171_526,
     ),
     linux: buildFallbackAsset(
       FALLBACK_VERSION,
       `StaffTimeTracker-${FALLBACK_VERSION}.sh`,
-      116_342_284,
+      17_131_710,
     ),
   },
 };

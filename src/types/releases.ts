@@ -1,7 +1,7 @@
 /**
  * Types for the desktop-app download page. The macOS and Linux installers come
  * from the public GitHub Releases API of
- * `staff-time-tracker/desktop-app-releases`, read server-side and shared by
+ * `staff-time-tracker/desktop-app-release`, read server-side and shared by
  * every user through GET /api/releases. Windows is distributed through the
  * Microsoft Store instead, so it never touches that feed.
  */
