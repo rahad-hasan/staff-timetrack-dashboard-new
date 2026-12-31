@@ -6,6 +6,10 @@ import { IAllScreenshot } from "@/types/type";
 import EmptyTableLogo from "@/assets/empty_table.svg";
 import ScreenshotImage, { EAGER_SCREENSHOT_TILES } from "./ScreenshotImage";
 import { useAllScreenshotsLightbox } from "./ScreenshotLightbox";
+import { LiveChip } from "./LiveScreenshotMark";
+import ConfirmDialog from "@/components/Common/ConfirmDialog";
+import DeleteIcon from "@/components/Icons/DeleteIcon";
+import { deleteLiveShots } from "@/components/Activity/LiveScreenshots/deleteLiveShots";
 
 /**
  * Tiles drawn at first, and added each time the end of the grid nears the
@@ -21,9 +25,12 @@ const NEXT_TILES_MARGIN = "1200px 0px";
 
 const AllScreenShorts = ({
   data,
+  canDeleteLive,
   message,
 }: {
   data: IAllScreenshot[] | undefined;
+  /** May delete a live screenshot by itself (admin, manager, HR). */
+  canDeleteLive: boolean;
   /** Shown in place of the empty-grid text: why the API refused the read. */
   message?: string;
 }) => {
@@ -93,6 +100,8 @@ const AllScreenShorts = ({
                   {screenShort?.anomaly?.type}
                 </span>
               )}
+              {/* Never both: a live screenshot carries no anomaly verdict. */}
+              {screenShort.live && <LiveChip className="absolute top-1 left-1" />}
               <span
                 className={` absolute -top-2 -right-1.5 text-sm font-[500] shadow-md px-2 py-[1px] flex items-center justify-center rounded-2xl ${screenShort?.score > 49 ? "bg-green-400" : screenShort?.score > 15 ? "bg-yellow-500" : "bg-rose-500"} text-white `}
               >
@@ -104,6 +113,23 @@ const AllScreenShorts = ({
                   <p className="text-sm text-subTextColor dark:text-darkTextSecondary">
                     {screenShort.format_time}
                   </p>
+                  {/* The one picture here that can go on its own: a capture
+                      is deleted with its 10-minute slot and that slot's time,
+                      in the other view. */}
+                  {canDeleteLive && screenShort.live && (
+                    <ConfirmDialog
+                      trigger={
+                        <div className="text-rose-600 dark:text-rose-500 cursor-pointer">
+                          <DeleteIcon size={16} />
+                        </div>
+                      }
+                      title="Delete the live screenshot"
+                      description="It is removed for everyone and cannot be brought back. No tracked time is deducted."
+                      confirmText="Confirm"
+                      cancelText="Cancel"
+                      onConfirm={() => deleteLiveShots([screenShort.live!.id])}
+                    />
+                  )}
                 </div>
               </div>
             </div>

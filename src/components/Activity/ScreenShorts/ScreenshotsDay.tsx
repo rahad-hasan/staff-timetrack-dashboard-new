@@ -16,6 +16,8 @@ interface ScreenshotsDayProps {
   /** The day's totals, for the cards above the 10-minute view. */
   totals: ScreenshotDayTotals;
   canDelete: boolean;
+  /** May delete a live screenshot by itself (no time goes with it). */
+  canDeleteLive: boolean;
   /** Shown in place of the empty-day text: why the API refused the read. */
   message?: string;
 }
@@ -33,18 +35,30 @@ const ScreenshotsDay = ({
   hours,
   totals,
   canDelete,
+  canDeleteLive,
   message,
 }: ScreenshotsDayProps) => {
   const tab = resolveScreenshotTab(useSearchParams().get("tab"));
 
   if (tab === ALL_SCREENSHOTS_TAB) {
-    return <AllScreenshotsOfDay hours={hours} message={message} />;
+    return (
+      <AllScreenshotsOfDay
+        hours={hours}
+        canDeleteLive={canDeleteLive}
+        message={message}
+      />
+    );
   }
 
   return (
     <div className="min-h-[80vh] xl:h-auto">
       <ScreenshotsSummary totals={totals} />
-      <Every10Mins data={hours} canDelete={canDelete} message={message} />
+      <Every10Mins
+        data={hours}
+        canDelete={canDelete}
+        canDeleteLive={canDeleteLive}
+        message={message}
+      />
     </div>
   );
 };
@@ -52,8 +66,9 @@ const ScreenshotsDay = ({
 /** The day's screenshots in capture order: every slot's, hour after hour. */
 const AllScreenshotsOfDay = ({
   hours,
+  canDeleteLive,
   message,
-}: Pick<ScreenshotsDayProps, "hours" | "message">) => {
+}: Pick<ScreenshotsDayProps, "hours" | "canDeleteLive" | "message">) => {
   const screenshots = useMemo<IAllScreenshot[]>(
     () =>
       hours.flatMap((hour) =>
@@ -66,7 +81,11 @@ const AllScreenshotsOfDay = ({
 
   return (
     <div>
-      <AllScreenShorts data={screenshots} message={message} />
+      <AllScreenShorts
+        data={screenshots}
+        canDeleteLive={canDeleteLive}
+        message={message}
+      />
     </div>
   );
 };

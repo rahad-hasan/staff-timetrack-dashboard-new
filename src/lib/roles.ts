@@ -27,6 +27,14 @@ export const TASK_ROLES = [
   "project_manager",
 ] as const;
 
+/** Who may ask for a live screenshot (a project manager only of the members they manage). */
+export const LIVE_SCREENSHOT_ROLES = [
+  "admin",
+  "manager",
+  "hr",
+  "project_manager",
+] as const;
+
 export const ALL_ROLES = [
   "admin",
   "manager",

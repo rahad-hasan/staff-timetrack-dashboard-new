@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ScreenshotImage from "./ScreenshotImage";
+import { LiveViewerNote } from "./LiveScreenshotMark";
 import {
   Carousel,
   CarouselApi,
@@ -268,6 +269,8 @@ const ScreenShortsModal = ({
                 </div>
               </div>
             )}
+
+          <LiveViewerNote live={screenShorts[activeIndex]?.live} />
 
           <div className="p-4">
             <div className="flex justify-between items-start mb-3">

@@ -147,6 +147,40 @@ function createLightbox<T extends { id: number }>(
   return { Provider, useLightbox };
 }
 
+/**
+ * The 10-minute view's viewer for one screenshot that no grid holds yet: a
+ * live screenshot the moment it is taken (LiveScreenshotButton). The same
+ * full view, from the same lazily loaded chunk, as a click on the grid.
+ */
+export function ScreenshotViewer({
+  screenshot,
+  onClose,
+}: {
+  /** Null while closed. */
+  screenshot: TTimelineDetail | null;
+  onClose: () => void;
+}) {
+  const open = screenshot !== null;
+  // The last one shown stays in place while the viewer animates out.
+  const [shown, setShown] = useState(screenshot);
+  if (screenshot && screenshot !== shown) setShown(screenshot);
+  const screenshots = useMemo(() => (shown ? [shown] : []), [shown]);
+  // Mounted with the first open and kept, as in the lightboxes below.
+  const viewerMounted = useLatched(open);
+
+  if (!viewerMounted || !shown) return null;
+  return (
+    <Every10MinsModal
+      screenShorts={screenshots}
+      modalOpen={open}
+      setModalOpen={(next) => {
+        if (!next) onClose();
+      }}
+      selectedImage={shown}
+    />
+  );
+}
+
 const every10Mins = createLightbox<TTimelineDetail>(Every10MinsModal);
 /** Wraps the "Every 10 min" view, above its LiveDataBoundary. */
 export const Every10MinsLightbox = every10Mins.Provider;

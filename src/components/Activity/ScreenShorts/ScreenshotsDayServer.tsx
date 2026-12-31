@@ -4,6 +4,7 @@ import ScreenshotsDay from "./ScreenshotsDay";
 import { getCompanyInfo } from "@/actions/settings/action";
 import { resolveViewFilters } from "@/components/TimeSheets/viewFilters";
 import { requireDataOrRefusal } from "@/lib/server/liveData";
+import { hasRole, MANAGEMENT_ROLES } from "@/lib/roles";
 
 /*
  * The one read behind both views of the screenshots page.
@@ -96,6 +97,8 @@ export const ScreenshotsDayView = ({ read }: { read: ScreenshotsDayRead }) => {
         delete_time: day.delete_time,
       }}
       canDelete={canDeleteScreenshot}
+      // A live screenshot on its own: admin, manager and HR, as the API rules.
+      canDeleteLive={hasRole(MANAGEMENT_ROLES, user?.role)}
       message={result?.success === false ? result.message : undefined}
       hours={day.interval_rows}
     />

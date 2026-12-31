@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { IBillingPlan } from "@/types/billing";
+import { IBillingPlan, IPlanLimits } from "@/types/billing";
 import CompareFeaturesPlan from "./CompareFeaturesPlan";
 
 /** One plan's answer for one feature row. `null` = the plan never lists it. */
@@ -30,6 +30,19 @@ const humaniseLimitKey = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+/** The API's rule: the plan's own switch, on a plan that takes screenshots. */
+const hasLiveScreenshots = (limits: IPlanLimits): boolean => {
+  // `limits` is typed for its numeric ceilings; the flags are an object
+  const flags = (limits as Record<string, unknown>).feature_flags as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  return (
+    flags?.live_screenshots === true &&
+    limits.screenshot_interval_in_minute !== -1
+  );
+};
+
 /**
  * -1 means "unlimited" for every limit EXCEPT the screenshot cadence, where the
  * backend inverts the sentinel: there it (and 0) mean screenshots are DISABLED
@@ -37,10 +50,23 @@ const humaniseLimitKey = (key: string): string => {
  * Printing "Unlimited" for it would advertise the exact opposite of the truth,
  * so the one key with the inverted sentinel is special-cased rather than run
  * through the generic formatter.
+ *
+ * The live screenshot limit is the other special case: every saved plan
+ * carries the number, also one that does not have the feature.
  */
-const formatLimitValue = (key: string, value: number): string => {
+const formatLimitValue = (
+  key: string,
+  value: number,
+  limits: IPlanLimits,
+): string => {
   if (key === "screenshot_interval_in_minute") {
     return value <= 0 ? "Not included" : `Every ${value} min`;
+  }
+  if (
+    key === "live_screenshots_daily_limit" &&
+    (value === 0 || !hasLiveScreenshots(limits))
+  ) {
+    return "Not included";
   }
   return value === -1 ? "Unlimited" : String(value);
 };
@@ -132,7 +158,9 @@ export default function PlanComparisonTable({
       label: humaniseLimitKey(key),
       values: plans.map((plan) => {
         const value = plan.limits?.[key];
-        return typeof value === "number" ? formatLimitValue(key, value) : "—";
+        return plan.limits && typeof value === "number"
+          ? formatLimitValue(key, value, plan.limits)
+          : "—";
       }),
     }));
 

@@ -301,9 +301,6 @@ export default function OrderSummaryPanel({
                     <Info className="size-3.5" />
                   </button>
                 </TooltipTrigger>
-                {/* The shared TooltipContent defaults to `text-background`,
-                    which is white-on-white in light mode — every call site in
-                    the app passes its own colour, so this one does too. */}
                 <TooltipContent className="max-w-56 p-3 text-headingTextColor dark:text-darkTextPrimary">
                   Tax is calculated from your billing region and is shown on
                   your invoice.

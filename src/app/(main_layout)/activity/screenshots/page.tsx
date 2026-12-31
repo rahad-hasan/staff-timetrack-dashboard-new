@@ -13,6 +13,7 @@ import LiveRefresh from "@/components/Common/LiveRefresh";
 import { ISearchParamsProps } from "@/types/type";
 import ScreenshotsToggle from "@/components/Activity/ScreenShorts/ScreenshotsToggle";
 import ScreenShotsServer from "@/components/Activity/ScreenShorts/ScreenShotsServer";
+import LiveScreenshotButtonServer from "@/components/Activity/LiveScreenshots/LiveScreenshotButtonServer";
 import { Metadata } from "next";
 import SelectProjectWrapper from "@/components/Common/SelectProjectWrapper";
 import TimezoneFilter, {
@@ -60,6 +61,12 @@ const ScreenShorts = async ({ searchParams }: ISearchParamsProps) => {
           </div>
         </Suspense>
         <div className=" flex items-center gap-3">
+          {/* Only for a member whose timer runs, on a plan with live
+              screenshots; the picture joins the day's screenshots below.
+              Keyed by nothing: a request is followed across filter changes. */}
+          <Suspense fallback={null}>
+            <LiveScreenshotButtonServer searchParams={searchParams} />
+          </Suspense>
           <Dialog>
             <form>
               <DialogTrigger asChild>

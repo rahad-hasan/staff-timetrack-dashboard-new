@@ -18,19 +18,38 @@ import { actionErrorMessage } from "@/lib/actionErrors";
 import { toast } from "sonner";
 import ScreenshotImage, { EAGER_SCREENSHOT_TILES } from "./ScreenshotImage";
 import TimeEntrySlotCard from "./TimeEntrySlotCard";
-import { TTimelineDataSlot, TTimelineHourBlock } from "@/types/type";
+import { LiveChip } from "./LiveScreenshotMark";
+import { deleteLiveShots } from "@/components/Activity/LiveScreenshots/deleteLiveShots";
+import {
+  TTimelineDataSlot,
+  TTimelineDetail,
+  TTimelineHourBlock,
+} from "@/types/type";
 // import emptyActivity from "../../../assets/empty_activity.png";
 
 // `canDelete` is resolved on the server from the decoded token role plus the
 // company's `screenshot_delete_enabled` setting, so the action never flashes
 // for members who are not allowed to use it while the client store rehydrates.
+
+/**
+ * The picture a slot's tile shows: its first capture, as before live
+ * screenshots joined the slot. One that was asked for earlier in the slot
+ * does not take the capture's project, task and anomaly mark off the tile;
+ * it leads only a slot that has nothing else.
+ */
+const leadOf = (details: TTimelineDetail[]): TTimelineDetail =>
+  details.find((detail) => !detail.live) ?? details[0];
+
 const Every10Mins = ({
   data,
   canDelete,
+  canDeleteLive,
   message,
 }: {
   data: TTimelineHourBlock[];
   canDelete: boolean;
+  /** May delete a live screenshot by itself (admin, manager, HR). */
+  canDeleteLive: boolean;
   /** Shown in place of the empty-day text: why the API refused the read. */
   message?: string;
 }) => {
@@ -135,31 +154,35 @@ const Every10Mins = ({
                 <div key={block.from_time} className="mb-5">
                   <div className="text-center space-y-1 mb-2">
                     <h2 className="bg-darkTextPrimary dark:bg-darkSecondaryBg py-1 rounded-full text-sm text-headingTextColor dark:text-darkTextPrimary">
-                      {block?.details?.[0]?.project_name}
+                      {leadOf(block.details)?.project_name}
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-darkTextSecondary/60">
-                      {block?.details?.[0]?.task_name
-                        ? block?.details?.[0]?.task_name
+                      {leadOf(block.details)?.task_name
+                        ? leadOf(block.details)?.task_name
                         : "No Task"}
                     </p>
                   </div>
                   <div className="relative dark:bg-darkSecondaryBg overflow-hidden rounded-lg">
                     <div
                       className="relative w-full aspect-[4/2.2] cursor-pointer"
-                      onClick={() => openScreenshot(block?.details?.[0])}
+                      onClick={() => openScreenshot(leadOf(block.details))}
                     >
                       <ScreenshotImage
-                        src={block?.details?.[0]?.image}
+                        src={leadOf(block.details)?.image}
                         alt="screenshot"
                         fill
                         load={eagerSlots.has(block.from_time) ? "eager" : "near"}
                         className="object-cover transition-transform duration-300 hover:scale-[1.05]"
                       />
                     </div>
-                    {block?.details?.[0]?.anomaly?.type && (
+                    {leadOf(block.details)?.anomaly?.type && (
                       <span className=" absolute top-1 right-1 text-xs px-2 py-0.5 rounded-2xl bg-[#ff4646cc] text-white">
-                        {block?.details?.[0]?.anomaly?.type}
+                        {leadOf(block.details)?.anomaly?.type}
                       </span>
+                    )}
+                    {/* The slot holds a picture somebody asked for. */}
+                    {block.details.some((detail) => detail.live) && (
+                      <LiveChip className="absolute top-1 left-1" />
                     )}
                     <span className="absolute left-1/2 -translate-x-1/2 -translate-y-[65%] text-[10px] sm:text-xs px-3 py-1 font-semibold rounded-xl shadow bg-white text-headingTextColor/70 dark:bg-darkPrimaryBg dark:text-darkTextPrimary/60">
                       {block?.details?.length} Screens
@@ -170,20 +193,44 @@ const Every10Mins = ({
                         <p className="text-xs sm:text-sm font-normal text-subTextColor dark:text-slate-200">
                           {block?.format_from_time} - {block?.format_to_time}
                         </p>
-                        {canDelete && (
-                          <ConfirmDialog
-                            trigger={
-                              <div className="text-rose-600 dark:text-rose-500 cursor-pointer">
-                                <DeleteIcon size={16} />
-                              </div>
-                            }
-                            title="Delete the screenshot entry"
-                            description="Are you sure you want to delete? This action cannot be undone."
-                            confirmText="Confirm"
-                            cancelText="Cancel"
-                            onConfirm={() => handleDeleteScreenShot(block)}
-                          />
-                        )}
+                        {block.details.every((detail) => detail.live)
+                          ? // Only live screenshots: there is no capture, and
+                            // so no tracked time, for the slot's delete to
+                            // take. They go on their own.
+                            canDeleteLive && (
+                              <ConfirmDialog
+                                trigger={
+                                  <div className="text-rose-600 dark:text-rose-500 cursor-pointer">
+                                    <DeleteIcon size={16} />
+                                  </div>
+                                }
+                                title="Delete the live screenshot"
+                                description="It is removed for everyone and cannot be brought back. No tracked time is deducted."
+                                confirmText="Confirm"
+                                cancelText="Cancel"
+                                onConfirm={() =>
+                                  deleteLiveShots(
+                                    block.details.flatMap((detail) =>
+                                      detail.live ? [detail.live.id] : [],
+                                    ),
+                                  )
+                                }
+                              />
+                            )
+                          : canDelete && (
+                              <ConfirmDialog
+                                trigger={
+                                  <div className="text-rose-600 dark:text-rose-500 cursor-pointer">
+                                    <DeleteIcon size={16} />
+                                  </div>
+                                }
+                                title="Delete the screenshot entry"
+                                description="Are you sure you want to delete? This action cannot be undone."
+                                confirmText="Confirm"
+                                cancelText="Cancel"
+                                onConfirm={() => handleDeleteScreenShot(block)}
+                              />
+                            )}
                       </div>
 
                       <div className="h-1.5 bg-borderColor dark:bg-darkPrimaryBg rounded-full">

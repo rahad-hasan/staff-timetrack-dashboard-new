@@ -615,6 +615,8 @@ export interface IAllScreenshot {
   project_name: string;
   /** Null for a capture with no task. */
   task_name: string | null;
+  /** Set on a live screenshot (see TTimelineDetail). */
+  live?: LiveScreenshotMark;
 }
 
 export interface INotificationItem {
@@ -660,6 +662,19 @@ export interface INotes {
 /* =========================
  * Timeline Detail (Screenshot / Activity)
  * ========================= */
+/**
+ * What marks a screenshot of the day as a live one: taken because somebody
+ * asked for it, not by the tracker's schedule. `id` is the live screenshot's
+ * own (the screenshot's `id` is that one negated, so it never meets a
+ * capture's); its activity is a reading of that moment and `duration` is 0,
+ * so it adds no time and enters no average.
+ */
+export interface LiveScreenshotMark {
+  id: number;
+  /** Who asked, when they are still a member. */
+  requested_by: string | null;
+}
+
 export type TTimelineDetail = {
   id: number;
   project_name: string;
@@ -680,6 +695,8 @@ export type TTimelineDetail = {
 
   time: string; // ISO UTC string
   format_time: string; // e.g. "05:17 PM"
+
+  live?: LiveScreenshotMark;
 };
 
 /* =========================
